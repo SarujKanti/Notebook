@@ -6,7 +6,6 @@ import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Source
 import com.skd.notebook.data.local.FolderEntity
 import com.skd.notebook.data.local.NoteEntity
 import kotlinx.coroutines.tasks.await
@@ -17,6 +16,9 @@ class FirebaseService {
     private val auth      = FirebaseAuth.getInstance()
 
     private fun uid() = auth.currentUser?.uid
+
+    /** False for a guest (no account, so no cloud). */
+    fun isSignedIn() = auth.currentUser != null
 
     private fun notesRef(): CollectionReference =
         firestore.collection("users")
@@ -91,6 +93,16 @@ class FirebaseService {
         foldersRef().document(folder.id).set(folder).await()
     }
 
+    /** Many folders as one write (see saveNotes). */
+    suspend fun saveFolders(folders: List<FolderEntity>) {
+        val col = foldersRef()
+        folders.chunked(400).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { batch.set(col.document(it.id), it) }
+            batch.commit().await()
+        }
+    }
+
     suspend fun deleteFolder(id: String) {
         foldersRef().document(id).delete().await()
     }
@@ -109,13 +121,6 @@ class FirebaseService {
     suspend fun awaitPendingWrites() {
         firestore.waitForPendingWrites().await()
     }
-
-    /** The ids of the notes the server holds (asked of the server itself, not the copy on the phone). */
-    suspend fun getNoteIdsOnServer(): Set<String> =
-        notesRef().get(Source.SERVER).await().documents.map { it.id }.toSet()
-
-    suspend fun getFolderIdsOnServer(): Set<String> =
-        foldersRef().get(Source.SERVER).await().documents.map { it.id }.toSet()
 
     // ─── Real-time listeners ─────────────────────────────────────────────────
 
@@ -141,6 +146,7 @@ class FirebaseService {
             if (error != null) {
                 Log.e(TAG, "listenToNotes error: ${error.message} [code=${error.code}]" +
                         "\n>>> If code is PERMISSION_DENIED, update Firestore Security Rules in Firebase Console.", error)
+                SyncStatus.readFailed(error)
                 onUpdate(emptyList())   // ← always clear the spinner, never hang
                 return@addSnapshotListener
             }
@@ -153,6 +159,7 @@ class FirebaseService {
                 it.toObject(NoteEntity::class.java)
             }
             Log.d(TAG, "listenToNotes: received ${notes.size} note(s) from Firestore")
+            SyncStatus.readOk()
             onUpdate(notes)
         }
     }
@@ -170,6 +177,7 @@ class FirebaseService {
         return foldersRef().addSnapshotListener { snapshot, error ->
             if (error != null) {
                 Log.e(TAG, "listenToFolders error: ${error.message} [code=${error.code}]", error)
+                SyncStatus.readFailed(error)
                 onUpdate(emptyList())
                 return@addSnapshotListener
             }
@@ -181,6 +189,7 @@ class FirebaseService {
                 it.toObject(FolderEntity::class.java)
             }
             Log.d(TAG, "listenToFolders: received ${folders.size} folder(s) from Firestore")
+            SyncStatus.readOk()
             onUpdate(folders)
         }
     }

@@ -2,8 +2,13 @@ package com.skd.notebook.data.repository
 
 import android.content.Context
 import com.skd.notebook.data.local.NoteDatabase
+import com.skd.notebook.data.remote.AccountProblem
+import com.skd.notebook.data.remote.ChangesNotSavedException
 import com.skd.notebook.data.remote.FirebaseService
 import com.skd.notebook.data.remote.ServerNotReachedException
+import com.skd.notebook.data.remote.SyncProblem
+import com.skd.notebook.data.remote.SyncStatus
+import com.skd.notebook.data.sync.CloudSync
 import com.skd.notebook.util.NoteImages
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -14,33 +19,28 @@ import kotlinx.coroutines.withTimeoutOrNull
 class AccountBackup(context: Context) {
 
     private val app = context.applicationContext
-    private val db = NoteDatabase.getDatabase(app)
+    private val noteDao = NoteDatabase.getDatabase(app).noteDao()
+    private val repo = CloudSync.repository(app)
     private val firebase = FirebaseService()
 
     /** Returns once the account is complete; throws if that can't be done now (for example, no connection). */
     suspend fun complete() {
         withTimeoutOrNull(TIME_LIMIT_MS) {
-            // Edits made while offline are still queued: they have to arrive first.
+            // The photos of notes still to be sent go too: ones added before signing in were never uploaded.
+            NoteImages.upload(app, noteDao.getUnsynced().flatMap { NoteImages.ids(it.imageIds) })
+            // Everything the cloud has not confirmed yet (see NoteEntity.needsSync).
+            repo.flushUnsynced()
+            if (repo.unsyncedCountNow() > 0) throw ChangesNotSavedException(whyNotSaved())
+            // Deletions and other changes still queued have to arrive too.
             firebase.awaitPendingWrites()
-            uploadMissingNotes()
-            uploadMissingFolders()
         } ?: throw ServerNotReachedException()
     }
 
-    /** Notes the account never got, such as ones written before signing in, along with their photos. */
-    private suspend fun uploadMissingNotes() {
-        val onServer = firebase.getNoteIdsOnServer()
-        val missing = db.noteDao().getAllNotesList().filterNot { it.id in onServer }
-        if (missing.isEmpty()) return
-        NoteImages.upload(app, missing.flatMap { NoteImages.ids(it.imageIds) })
-        firebase.saveNotes(missing)
-    }
-
-    private suspend fun uploadMissingFolders() {
-        val onServer = firebase.getFolderIdsOnServer()
-        db.folderDao().getAllFoldersList()
-            .filterNot { it.id in onServer }
-            .forEach { firebase.saveFolder(it) }
+    private fun whyNotSaved() = when (SyncStatus.state.value?.problem) {
+        SyncProblem.PERMISSION -> AccountProblem.NOT_ALLOWED
+        SyncProblem.OTHER -> AccountProblem.UNKNOWN
+        // Offline, or no answer at all in the time a save waits for one.
+        else -> AccountProblem.OFFLINE
     }
 
     private companion object {
