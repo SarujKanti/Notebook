@@ -64,10 +64,11 @@ object Session {
         ).signOut()
     }
 
-    /** Closes every screen and shows the login screen. */
-    fun openLogin(context: Context) {
+    /** Closes every screen and shows the login screen, which says so if the account was [deactivated]. */
+    fun openLogin(context: Context, deactivated: Boolean = false) {
         context.startActivity(Intent(context, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            if (deactivated) putExtra(LoginActivity.EXTRA_ACCOUNT_DEACTIVATED, true)
         })
     }
 }

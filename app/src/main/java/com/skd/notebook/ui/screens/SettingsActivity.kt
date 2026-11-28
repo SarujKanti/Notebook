@@ -36,6 +36,7 @@ import com.skd.notebook.ui.changeArchivePin
 import com.skd.notebook.ui.forgotArchivePin
 import com.skd.notebook.ui.setNewArchivePin
 import com.skd.notebook.ui.showChoiceDialog
+import com.skd.notebook.ui.dismissQuietly
 import com.skd.notebook.ui.auth.Session
 import com.skd.notebook.util.AppSettings
 import com.skd.notebook.util.ArchivePin
@@ -422,16 +423,12 @@ class SettingsActivity : BaseActivity() {
                 onPositive = { deactivation.deactivate() },
                 onCancel = { deactivation.failureShown() }
             )
-            DeactivationViewModel.State.Done -> Session.openLogin(this)
+            DeactivationViewModel.State.Done -> Session.openLogin(this, deactivated = true)
         }
     }
 
-    /** Closes the dialog without it counting as the user cancelling. */
     private fun closeDeactivationDialog() {
-        deactivationDialog?.apply {
-            setOnDismissListener(null)
-            dismiss()
-        }
+        deactivationDialog?.dismissQuietly()
         deactivationDialog = null
     }
 

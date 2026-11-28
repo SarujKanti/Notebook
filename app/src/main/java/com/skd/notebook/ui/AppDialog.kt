@@ -41,6 +41,12 @@ internal fun Dialog.applyGlassBackdrop() {
     }
 }
 
+/** Closes a dialog from code, without it counting as the user cancelling (see `onCancel` of [showAppDialog]). */
+internal fun Dialog.dismissQuietly() {
+    setOnDismissListener(null)
+    dismiss()
+}
+
 /** One selectable row in [showChoiceDialog]. */
 class ChoiceOption(
     val label: String,
