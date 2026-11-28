@@ -145,4 +145,7 @@
     <!-- Skeleton (placeholder) blocks shown while content loads: a quiet base and a light band that sweeps across -->
     <color name="skeleton_base">#E7E2F3</color>
     <color name="skeleton_highlight">#F7F4FF</color>
+    <!-- The same on a glass dialog, which is dark in light and dark themes alike -->
+    <color name="glass_skeleton_base">#26FFFFFF</color>
+    <color name="glass_skeleton_highlight">#66FFFFFF</color>
 </resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown inside a glass dialog while something is being done: two shimmering lines -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.skd.notebook.ui.SkeletonBlock
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_14"
+        app:skeletonRadius="@dimen/dp_8"
+        app:skeletonColor="@color/glass_skeleton_base"
+        app:skeletonHighlightColor="@color/glass_skeleton_highlight"/>
+
+    <com.skd.notebook.ui.SkeletonBlock
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_14"
+        android:layout_marginTop="@dimen/dp_12"
+        android:layout_marginEnd="@dimen/dp_62"
+        app:skeletonRadius="@dimen/dp_8"
+        app:skeletonColor="@color/glass_skeleton_base"
+        app:skeletonHighlightColor="@color/glass_skeleton_highlight"/>
+</LinearLayout>

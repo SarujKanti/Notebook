@@ -12,10 +12,12 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -34,6 +36,7 @@ import com.skd.notebook.ui.changeArchivePin
 import com.skd.notebook.ui.forgotArchivePin
 import com.skd.notebook.ui.setNewArchivePin
 import com.skd.notebook.ui.showChoiceDialog
+import com.skd.notebook.ui.auth.Session
 import com.skd.notebook.util.AppSettings
 import com.skd.notebook.util.ArchivePin
 import com.skd.notebook.util.FontPrefs
@@ -64,6 +67,7 @@ class SettingsActivity : BaseActivity() {
     private class Section(@DrawableRes val icon: Int, val title: String, val rows: List<Row>)
 
     private val deactivation by lazy { ViewModelProvider(this)[DeactivationViewModel::class.java] }
+    private var deactivationDialog: AlertDialog? = null
 
     private var restoringState = false
     private val switches = mutableListOf<Pair<MaterialSwitch, Row>>()
@@ -82,6 +86,12 @@ class SettingsActivity : BaseActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         buildScreen()
+        deactivation.state.observe(this) { showDeactivation(it) }
+    }
+
+    override fun onDestroy() {
+        closeDeactivationDialog() // the next screen (after a rotation) shows it again from the view model
+        super.onDestroy()
     }
 
     /** Purple app bar grows under the status bar; the list gets room above the navigation bar. */
@@ -388,6 +398,41 @@ class SettingsActivity : BaseActivity() {
             positiveText = getString(R.string.deactivate),
             onPositive = { deactivation.deactivate() }
         )
+    }
+
+    /** One dialog at a time follows the work: in progress, or why it failed. Success leaves for the login screen. */
+    private fun showDeactivation(state: DeactivationViewModel.State) {
+        closeDeactivationDialog()
+        when (state) {
+            DeactivationViewModel.State.Idle -> Unit
+            DeactivationViewModel.State.Working -> deactivationDialog = showAppDialog(
+                title = getString(R.string.deactivating_title),
+                icon = R.drawable.ic_person_off,
+                message = getString(R.string.deactivating_message),
+                positiveText = null,
+                negativeText = null,
+                content = layoutInflater.inflate(R.layout.dialog_working, FrameLayout(this), false),
+                cancelable = false
+            ).apply { setCancelable(false) } // back must not hide work that is still going on
+            is DeactivationViewModel.State.Failed -> deactivationDialog = showAppDialog(
+                title = getString(R.string.deactivate_failed_title),
+                icon = R.drawable.ic_person_off,
+                message = getString(R.string.deactivate_failed_message, getString(state.problem.message)),
+                positiveText = getString(R.string.try_again),
+                onPositive = { deactivation.deactivate() },
+                onCancel = { deactivation.failureShown() }
+            )
+            DeactivationViewModel.State.Done -> Session.openLogin(this)
+        }
+    }
+
+    /** Closes the dialog without it counting as the user cancelling. */
+    private fun closeDeactivationDialog() {
+        deactivationDialog?.apply {
+            setOnDismissListener(null)
+            dismiss()
+        }
+        deactivationDialog = null
     }
 
     // ─── Support & information ───────────────────────────────────────────────
