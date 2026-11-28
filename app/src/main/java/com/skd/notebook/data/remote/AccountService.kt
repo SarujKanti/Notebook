@@ -34,11 +34,31 @@ class AccountService {
         statusRef().get(Source.SERVER).await().getBoolean(FIELD_DEACTIVATED) == true
     }
 
+    /** Marks the account deactivated. Nothing is deleted: notes, folders and photos stay where they are. */
+    suspend fun deactivate() = setDeactivated(true)
+
+    /** Brings a deactivated account back into use. */
+    suspend fun reactivate() = setDeactivated(false)
+
+    /**
+     * A transaction is used because, unlike an ordinary write, it is never queued while offline: it either
+     * happens now or fails, so an account can't turn deactivated later, after the user was told it didn't.
+     */
+    private suspend fun setDeactivated(deactivated: Boolean) {
+        val ref = statusRef()
+        firestore.runTransaction { transaction ->
+            val state = mapOf(FIELD_DEACTIVATED to deactivated, FIELD_CHANGED_AT to System.currentTimeMillis())
+            transaction.set(ref, state)
+            null
+        }.await()
+    }
+
     private suspend fun <T : Any> withinTimeLimit(block: suspend () -> T): T =
         withTimeoutOrNull(SERVER_TIMEOUT_MS) { block() } ?: throw ServerNotReachedException()
 
     private companion object {
         const val FIELD_DEACTIVATED = "deactivated"
+        const val FIELD_CHANGED_AT = "changedAt"
         const val SERVER_TIMEOUT_MS = 15_000L
     }
 }
