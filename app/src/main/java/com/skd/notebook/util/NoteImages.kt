@@ -75,6 +75,13 @@ object NoteImages {
         id
     }
 
+    /** Uploads these photos and returns once the account has them; ids with no copy on this phone are skipped. */
+    suspend fun upload(context: Context, ids: List<String>) = withContext(Dispatchers.IO) {
+        ids.map { it to file(context, it) }
+            .filter { (_, local) -> local.exists() }
+            .forEach { (id, local) -> cloud.saveNoteImage(id, local.readBytes()) }
+    }
+
     /** Removes photos from this device and from the account (they were taken off a note, or the note is gone). */
     fun delete(context: Context, ids: List<String>) {
         if (ids.isEmpty()) return

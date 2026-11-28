@@ -63,6 +63,10 @@ interface NoteDao {
     @Query("SELECT * FROM notes WHERE isDeleted = 1")
     suspend fun getBinNotesList(): List<NoteEntity>
 
+    /** Every note on this phone, wherever it is (used to make sure the account has them all). */
+    @Query("SELECT * FROM notes")
+    suspend fun getAllNotesList(): List<NoteEntity>
+
     @Query("DELETE FROM notes")
     suspend fun deleteAll()
 

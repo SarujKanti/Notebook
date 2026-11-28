@@ -19,6 +19,10 @@ interface FolderDao {
     @Query("SELECT * FROM folders ORDER BY timestamp DESC")
     fun getAllFolders(): Flow<List<FolderEntity>>
 
+    /** Every folder on this phone (used to make sure the account has them all). */
+    @Query("SELECT * FROM folders")
+    suspend fun getAllFoldersList(): List<FolderEntity>
+
     @Query("DELETE FROM folders")
     suspend fun deleteAll()
 }

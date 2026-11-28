@@ -6,6 +6,7 @@ import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Source
 import com.skd.notebook.data.local.FolderEntity
 import com.skd.notebook.data.local.NoteEntity
 import kotlinx.coroutines.tasks.await
@@ -101,6 +102,20 @@ class FirebaseService {
     suspend fun getFolders(): List<FolderEntity> =
         foldersRef().get().await().documents
             .mapNotNull { it.toObject(FolderEntity::class.java) }
+
+    // ─── Making sure the account is complete ─────────────────────────────────
+
+    /** Returns once every change saved on this phone so far has reached the server. */
+    suspend fun awaitPendingWrites() {
+        firestore.waitForPendingWrites().await()
+    }
+
+    /** The ids of the notes the server holds (asked of the server itself, not the copy on the phone). */
+    suspend fun getNoteIdsOnServer(): Set<String> =
+        notesRef().get(Source.SERVER).await().documents.map { it.id }.toSet()
+
+    suspend fun getFolderIdsOnServer(): Set<String> =
+        foldersRef().get(Source.SERVER).await().documents.map { it.id }.toSet()
 
     // ─── Real-time listeners ─────────────────────────────────────────────────
 
