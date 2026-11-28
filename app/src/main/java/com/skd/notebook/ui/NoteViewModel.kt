@@ -14,6 +14,7 @@ import com.skd.notebook.util.NoteImages
 import com.skd.notebook.data.remote.FirebaseService
 import com.skd.notebook.data.repository.NoteRepository
 import com.skd.notebook.widget.WidgetUpdater
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -60,6 +61,13 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     fun saveNote(note: NoteEntity) = viewModelScope.launch {
         repo.addNote(note.copy(timestamp = System.currentTimeMillis()))
         refreshPinnedWidget()
+    }.also { lastSave = it }
+
+    private var lastSave: Job? = null
+
+    /** Returns once the latest [saveNote] has finished, its upload included. */
+    suspend fun awaitLastSave() {
+        lastSave?.join()
     }
 
     fun togglePin(note: NoteEntity) = viewModelScope.launch {

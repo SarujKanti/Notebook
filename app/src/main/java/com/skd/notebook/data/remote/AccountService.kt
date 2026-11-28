@@ -3,6 +3,8 @@ package com.skd.notebook.data.remote
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,6 +34,21 @@ class AccountService {
      */
     suspend fun isDeactivated(): Boolean = withinTimeLimit {
         statusRef().get(Source.SERVER).await().getBoolean(FIELD_DEACTIVATED) == true
+    }
+
+    /**
+     * Calls [onDeactivated] when the server says the account is deactivated, for example because that was
+     * done on another phone. The copy on this phone is ignored, as it may be out of date. Returns null
+     * when nobody is signed in; otherwise remove the registration to stop watching.
+     */
+    fun watchDeactivation(onDeactivated: () -> Unit): ListenerRegistration? {
+        if (auth.currentUser == null) return null
+        // Metadata changes too: that is how "the server confirms the copy on the phone" is reported.
+        return statusRef().addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, _ ->
+            if (snapshot != null && !snapshot.metadata.isFromCache && snapshot.getBoolean(FIELD_DEACTIVATED) == true) {
+                onDeactivated()
+            }
+        }
     }
 
     /** Marks the account deactivated. Nothing is deleted: notes, folders and photos stay where they are. */
