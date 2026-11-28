@@ -115,6 +115,13 @@ class FirebaseService {
         foldersRef().get().await().documents
             .mapNotNull { it.toObject(FolderEntity::class.java) }
 
+    // ─── Making sure the account is complete ─────────────────────────────────
+
+    /** Returns once every change saved on this phone so far has reached the server. */
+    suspend fun awaitPendingWrites() {
+        firestore.waitForPendingWrites().await()
+    }
+
     // ─── Real-time listeners ─────────────────────────────────────────────────
 
     /**

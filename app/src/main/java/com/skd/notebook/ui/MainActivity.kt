@@ -50,10 +50,12 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
 import com.skd.notebook.R
 import com.skd.notebook.util.fillWidthOnTablet
 import com.skd.notebook.util.noteGridColumns
 import com.skd.notebook.data.local.NoteEntity
+import com.skd.notebook.data.remote.AccountService
 import com.skd.notebook.data.remote.SyncProblem
 import com.skd.notebook.data.remote.SyncStatus
 import com.skd.notebook.data.sync.CloudSync
@@ -63,6 +65,8 @@ import com.skd.notebook.util.NoteColors
 import com.skd.notebook.util.NoteImages
 import com.skd.notebook.util.SortOrder
 import com.skd.notebook.ui.auth.LoginActivity
+import com.skd.notebook.ui.auth.PendingAccountCheck
+import com.skd.notebook.ui.auth.Session
 import com.skd.notebook.ui.screens.AboutActivity
 import com.skd.notebook.ui.screens.ArchiveActivity
 import com.skd.notebook.ui.screens.BinActivity
@@ -71,10 +75,10 @@ import com.skd.notebook.ui.screens.SearchActivity
 import com.skd.notebook.ui.screens.SettingsActivity
 import com.skd.notebook.util.appVersionLabel
 import com.skd.notebook.util.keepClearOfSystemBars
-import com.skd.notebook.widget.WidgetUpdater
 import com.skd.notebook.util.peekCircleOnScroll
 import com.skd.notebook.util.popIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class MainActivity : BaseActivity() {
@@ -91,6 +95,8 @@ class MainActivity : BaseActivity() {
         const val PREFS_NAME = "notebook_prefs"
         /** Whether the user chose "Skip" on the login screen and is browsing without an account. */
         const val KEY_GUEST_MODE = "guest_mode"
+        /** The display name the user typed in Edit profile. */
+        const val KEY_CUSTOM_NAME = "custom_display_name"
     }
 
     private lateinit var viewModel: NoteViewModel
@@ -124,6 +130,10 @@ class MainActivity : BaseActivity() {
     private var activeNoteDialog: BottomSheetDialog? = null
     private var pendingNoteSave: (() -> Unit)? = null
 
+    /** Watches, while this screen shows, for the account being deactivated elsewhere. */
+    private var deactivationWatch: ListenerRegistration? = null
+    private var leavingAccount = false
+
     // Lets a guest sign in with Google directly from here (drawer item or the
     // guest-mode dialog) without detouring through LoginActivity.
     private val googleSignInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -131,9 +141,11 @@ class MainActivity : BaseActivity() {
         try {
             val account    = task.getResult(ApiException::class.java)
             val credential = GoogleAuthProvider.getCredential(account.idToken, null)
+            PendingAccountCheck.start(this)
             FirebaseAuth.getInstance().signInWithCredential(credential)
                 .addOnSuccessListener { onGuestSignedIn() }
                 .addOnFailureListener { e ->
+                    PendingAccountCheck.finish(this)
                     Snackbar.make(recyclerView, e.localizedMessage ?: getString(R.string.sign_in_failed), Snackbar.LENGTH_LONG).show()
                 }
         } catch (e: ApiException) {
@@ -152,16 +164,15 @@ class MainActivity : BaseActivity() {
         googleSignInLauncher.launch(GoogleSignIn.getClient(this, gso).signInIntent)
     }
 
-    /** Restart fresh as a fully-authenticated MainActivity — drawer header, sync, and menu all re-init correctly. */
+    /**
+     * The login screen checks the account (it may be deactivated) before anything is sent to it, then comes
+     * back here signed in.
+     */
     private fun onGuestSignedIn() {
-        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_GUEST_MODE, false).apply()
         lifecycleScope.launch {
-            // The notes made as a guest are only on this phone: flag them all, so the home screen sends them to the account.
+            // The notes made as a guest are only on this phone: flag them all, so that they are sent to the account.
             viewModel.markEverythingUnsynced()
-            startActivity(Intent(this@MainActivity, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            })
-            finish()
+            goToLogin()
         }
     }
 
@@ -171,6 +182,11 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A sign-in whose account check never finished goes back to the login screen: no notes until then.
+        if (PendingAccountCheck.isPending(this)) {
+            goToLogin()
+            return
+        }
         WindowCompat.setDecorFitsSystemWindows(window, true)
         setContentView(R.layout.activity_main)
 
@@ -265,7 +281,37 @@ class MainActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (FirebaseAuth.getInstance().currentUser == null && !isGuestMode()) goToLogin()
+        val signedOut = FirebaseAuth.getInstance().currentUser == null && !isGuestMode()
+        // An account still being checked belongs to the login screen too. It must not be watched from here:
+        // signing it out as deactivated would also remove the notes a guest made on this phone.
+        if (signedOut || PendingAccountCheck.isPending(this)) {
+            goToLogin()
+            return
+        }
+        // Deactivated on another phone? Then this one signs out too.
+        deactivationWatch = AccountService().watchDeactivation { leaveDeactivatedAccount() }
+    }
+
+    override fun onStop() {
+        deactivationWatch?.remove()
+        deactivationWatch = null
+        super.onStop()
+    }
+
+    private fun leaveDeactivatedAccount() {
+        if (leavingAccount) return
+        leavingAccount = true
+        // Save what is being typed while still signed in, so that it reaches the account.
+        pendingNoteSave?.invoke()
+        activeNoteDialog?.dismiss()
+        lifecycleScope.launch {
+            withTimeoutOrNull(LAST_SAVE_WAIT_MS) { viewModel.awaitLastSave() }
+            // Signing out removes the notes from this phone: send any the account hasn't confirmed first.
+            viewModel.syncNow(LOGOUT_SYNC_TIMEOUT_MS)
+            Session.signOut(this@MainActivity, forgetPersonalDetails = true)
+            Session.openLogin(this@MainActivity, deactivated = true)
+            finish()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -336,9 +382,6 @@ class MainActivity : BaseActivity() {
     }
 
     // ─── Drawer ──────────────────────────────────────────────────────────────
-
-    // ─── SharedPreferences key for the user-edited display name ─────────────
-    private val KEY_CUSTOM_NAME = "custom_display_name"
 
     /** Returns the name to show: custom override → Firebase displayName → email prefix */
     private fun resolvedDisplayName(): String {
@@ -1059,14 +1102,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun signOut() {
-        viewModel.clearLocalData()
-        ProfilePhoto.delete(this) // the picture belongs to the account that just signed out
-        FirebaseAuth.getInstance().signOut()
-        GoogleSignIn.getClient(this,
-            GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
-        ).signOut()
-        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_GUEST_MODE, false).apply()
-        WidgetUpdater.refreshPinnedWidget(this) // widgets empty out as soon as the session ends
+        Session.signOut(this)
         goToLogin()
     }
 
@@ -1190,6 +1226,8 @@ class MainActivity : BaseActivity() {
     }
 }
 
+/** How long signing out of a deactivated account waits for the note being typed to be saved. */
+private const val LAST_SAVE_WAIT_MS = 5_000L
 private const val CHIP_ALL = "all"
 private const val CHIP_PINNED = "pinned"
 private const val CHIP_FOLDERS = "folders"

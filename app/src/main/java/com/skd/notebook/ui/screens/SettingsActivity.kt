@@ -5,21 +5,27 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.firebase.auth.FirebaseAuth
 import com.skd.notebook.R
 import com.skd.notebook.ui.AppLock
 import com.skd.notebook.ui.BaseActivity
@@ -30,6 +36,8 @@ import com.skd.notebook.ui.changeArchivePin
 import com.skd.notebook.ui.forgotArchivePin
 import com.skd.notebook.ui.setNewArchivePin
 import com.skd.notebook.ui.showChoiceDialog
+import com.skd.notebook.ui.dismissQuietly
+import com.skd.notebook.ui.auth.Session
 import com.skd.notebook.util.AppSettings
 import com.skd.notebook.util.ArchivePin
 import com.skd.notebook.util.FontPrefs
@@ -41,6 +49,7 @@ import com.skd.notebook.util.ThemePrefs
 /**
  * Settings: Personalization, Note preferences, Security & privacy, Support & information.
  * Rows with a value open a choice dialog; rows with a switch change immediately.
+ * A signed-in user can also deactivate the account, at the end of Security & privacy.
  */
 class SettingsActivity : BaseActivity() {
 
@@ -51,10 +60,15 @@ class SettingsActivity : BaseActivity() {
         val value: (() -> String)? = null,
         val isOn: (() -> Boolean)? = null,
         val onToggle: ((Boolean) -> Unit)? = null,
-        val onClick: (() -> Unit)? = null
+        val onClick: (() -> Unit)? = null,
+        /** Drawn in the warning color: an action that takes something away. */
+        val destructive: Boolean = false
     )
 
     private class Section(@DrawableRes val icon: Int, val title: String, val rows: List<Row>)
+
+    private val deactivation by lazy { ViewModelProvider(this)[DeactivationViewModel::class.java] }
+    private var deactivationDialog: AlertDialog? = null
 
     private var restoringState = false
     private val switches = mutableListOf<Pair<MaterialSwitch, Row>>()
@@ -73,6 +87,12 @@ class SettingsActivity : BaseActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         buildScreen()
+        deactivation.state.observe(this) { showDeactivation(it) }
+    }
+
+    override fun onDestroy() {
+        closeDeactivationDialog() // the next screen (after a rotation) shows it again from the view model
+        super.onDestroy()
     }
 
     /** Purple app bar grows under the status bar; the list gets room above the navigation bar. */
@@ -123,6 +143,11 @@ class SettingsActivity : BaseActivity() {
             if (AppSettings.hideArchivePreview(this) && ArchivePin.isSet(this))
                 Row(R.drawable.ic_lock, getString(R.string.change_archive_pin), getString(R.string.needs_current_pin),
                     onClick = { changeArchivePin { buildScreen() } })
+            else null,
+            // Last in the section, and only with an account: a guest has nothing to deactivate.
+            if (FirebaseAuth.getInstance().currentUser != null)
+                Row(R.drawable.ic_person_off, getString(R.string.deactivate_account), getString(R.string.deactivate_account_summary),
+                    onClick = { confirmDeactivation() }, destructive = true)
             else null
         ).filterNotNull()),
         Section(R.drawable.ic_info, getString(R.string.support_information), listOf(
@@ -159,6 +184,7 @@ class SettingsActivity : BaseActivity() {
         val chip = view.findViewById<TextView>(R.id.rowValue)
         val chevron = view.findViewById<View>(R.id.rowChevron)
         val switch = view.findViewById<MaterialSwitch>(R.id.rowSwitch)
+        if (row.destructive) paintAsDestructive(view)
 
         when {
             row.isOn != null -> {
@@ -176,6 +202,16 @@ class SettingsActivity : BaseActivity() {
         return view
     }
 
+
+    /** Icon, its tile, the title and the arrow in the warning color. */
+    private fun paintAsDestructive(row: View) {
+        val danger = ContextCompat.getColor(this, R.color.setting_danger)
+        val icon = row.findViewById<ImageView>(R.id.rowIcon)
+        icon.imageTintList = ColorStateList.valueOf(danger)
+        (icon.parent as View).setBackgroundResource(R.drawable.bg_setting_icon_danger)
+        row.findViewById<TextView>(R.id.rowTitle).setTextColor(danger)
+        row.findViewById<ImageView>(R.id.rowChevron).imageTintList = ColorStateList.valueOf(danger)
+    }
 
     /** Shows the saved value first, then listens, so setting it does not count as a change. */
     private fun bindSwitch(switch: MaterialSwitch, row: Row) {
@@ -349,6 +385,51 @@ class SettingsActivity : BaseActivity() {
                 buildScreen()
             }
         }
+    }
+
+    // ─── Account deactivation ────────────────────────────────────────────────
+
+    private fun confirmDeactivation() {
+        showAppDialog(
+            title = getString(R.string.deactivate_confirm_title),
+            subtitle = FirebaseAuth.getInstance().currentUser?.email,
+            icon = R.drawable.ic_person_off,
+            message = getString(R.string.deactivate_confirm_message),
+            destructive = true,
+            positiveText = getString(R.string.deactivate),
+            onPositive = { deactivation.deactivate() }
+        )
+    }
+
+    /** One dialog at a time follows the work: in progress, or why it failed. Success leaves for the login screen. */
+    private fun showDeactivation(state: DeactivationViewModel.State) {
+        closeDeactivationDialog()
+        when (state) {
+            DeactivationViewModel.State.Idle -> Unit
+            DeactivationViewModel.State.Working -> deactivationDialog = showAppDialog(
+                title = getString(R.string.deactivating_title),
+                icon = R.drawable.ic_person_off,
+                message = getString(R.string.deactivating_message),
+                positiveText = null,
+                negativeText = null,
+                content = layoutInflater.inflate(R.layout.dialog_working, FrameLayout(this), false),
+                cancelable = false
+            ).apply { setCancelable(false) } // back must not hide work that is still going on
+            is DeactivationViewModel.State.Failed -> deactivationDialog = showAppDialog(
+                title = getString(R.string.deactivate_failed_title),
+                icon = R.drawable.ic_person_off,
+                message = getString(R.string.deactivate_failed_message, getString(state.problem.message)),
+                positiveText = getString(R.string.try_again),
+                onPositive = { deactivation.deactivate() },
+                onCancel = { deactivation.failureShown() }
+            )
+            DeactivationViewModel.State.Done -> Session.openLogin(this, deactivated = true)
+        }
+    }
+
+    private fun closeDeactivationDialog() {
+        deactivationDialog?.dismissQuietly()
+        deactivationDialog = null
     }
 
     // ─── Support & information ───────────────────────────────────────────────

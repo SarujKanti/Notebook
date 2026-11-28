@@ -240,6 +240,29 @@
     <string name="hide_archive_preview">Hide Archive Preview</string>
     <string name="hide_archive_preview_summary">Hide Archive in recent apps and screenshots, and ask for a PIN to open it</string>
     <string name="needs_current_pin">Needs your current PIN</string>
+
+    <!-- Account deactivation: Settings → Security & privacy, and signing in afterwards -->
+    <string name="deactivate_account">Deactivate account</string>
+    <string name="deactivate_account_summary">Hide your saved data and sign out. Sign in again to reactivate</string>
+    <string name="deactivate_confirm_title">Deactivate account?</string>
+    <string name="deactivate_confirm_message">Are you sure you want to deactivate your account?\n\nAfter this you can\'t see your saved notes, folders and photos, and you will be signed out.\n\nNothing is deleted. Sign in with the same Google account to reactivate it.</string>
+    <string name="deactivate">Deactivate</string>
+    <string name="deactivating_title">Deactivating account</string>
+    <string name="deactivating_message">Saving your latest changes first. Please keep the app open.</string>
+    <string name="deactivate_failed_title">Couldn\'t deactivate</string>
+    <string name="deactivate_failed_message">%1$s\n\nYour account is still active and nothing was removed from this phone.</string>
+    <string name="account_offline_message">Check your internet connection and try again.</string>
+    <string name="account_not_allowed_message">The server didn\'t allow this change. Please try again later.</string>
+    <string name="account_unknown_error_message">Something went wrong. Please try again.</string>
+    <string name="try_again">Try again</string>
+    <string name="account_deactivated_title">Account deactivated</string>
+    <string name="account_deactivated_message">Your saved data is now hidden and you are signed out.\n\nSign in with the same Google account whenever you want to reactivate it.</string>
+    <string name="reactivate_title">Reactivate account?</string>
+    <string name="reactivate_message">This account is deactivated. Reactivate it to see your saved notes, folders and photos again.</string>
+    <string name="reactivate">Reactivate</string>
+    <string name="not_now">Not now</string>
+    <string name="reactivating_failed_title">Couldn\'t reactivate</string>
+    <string name="account_check_failed_title">Couldn\'t check your account</string>
     <string name="support_information">Support &amp; information</string>
     <string name="send_feedback">Send Feedback</string>
     <string name="rate_app">Rate NoteStack</string>

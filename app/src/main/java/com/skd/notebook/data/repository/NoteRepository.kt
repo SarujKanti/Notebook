@@ -134,11 +134,6 @@ class NoteRepository(
         folderDao.markAllUnsynced()
     }
 
-    suspend fun clearLocalData() {
-        noteDao.deleteAll()
-        folderDao.deleteAll()
-    }
-
     // ─── Saving: phone first, flagged, then the cloud ────────────────────────
 
     private suspend fun saveNote(note: NoteEntity, newRow: Boolean) {

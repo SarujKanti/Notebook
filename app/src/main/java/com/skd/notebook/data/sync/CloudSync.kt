@@ -20,6 +20,7 @@ import com.skd.notebook.data.remote.FirebaseService
 import com.skd.notebook.data.remote.SyncProblem
 import com.skd.notebook.data.remote.SyncStatus
 import com.skd.notebook.data.repository.NoteRepository
+import com.skd.notebook.ui.auth.PendingAccountCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,11 +71,18 @@ object CloudSync {
         return NoteRepository(db.noteDao(), db.folderDao(), FirebaseService()) { scheduleUpload(context) }
     }
 
-    /** Sends everything unconfirmed, now (a no-op for a guest). */
+    /**
+     * Whether there is an account to send to: not for a guest, and not while a sign-in is still being checked
+     * (the account may turn out to be deactivated, and the user may decline to reactivate it).
+     */
+    fun maySend(context: Context, repo: NoteRepository): Boolean =
+        repo.isSignedIn() && !PendingAccountCheck.isPending(context)
+
+    /** Sends everything unconfirmed, now (a no-op unless [maySend]). */
     fun flushSoon(context: Context) {
         scope.launch {
             val repo = repository(context)
-            if (repo.isSignedIn()) repo.flushUnsynced()
+            if (maySend(context, repo)) repo.flushUnsynced()
         }
     }
 
@@ -92,7 +100,8 @@ object CloudSync {
 class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repo = CloudSync.repository(applicationContext)
-        if (!repo.isSignedIn()) return Result.success() // a guest, or logged out: nothing to send
+        // A guest, logged out, or an account still being checked: nothing to send (the home screen sends later).
+        if (!CloudSync.maySend(applicationContext, repo)) return Result.success()
         withTimeoutOrNull(2 * 60_000L) { repo.flushUnsynced() }
         if (repo.unsyncedCountNow() == 0) return Result.success()
         // Refused (permission) will not get better by trying again soon; anything else (a dropped connection) will.

@@ -17,6 +17,7 @@ import com.skd.notebook.data.repository.NoteRepository
 import com.skd.notebook.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,6 +66,13 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     fun saveNote(note: NoteEntity) = viewModelScope.launch {
         repo.addNote(note.copy(timestamp = System.currentTimeMillis()))
         refreshPinnedWidget()
+    }.also { lastSave = it }
+
+    private var lastSave: Job? = null
+
+    /** Returns once the latest [saveNote] has finished, its upload included. */
+    suspend fun awaitLastSave() {
+        lastSave?.join()
     }
 
     fun togglePin(note: NoteEntity) = viewModelScope.launch {
@@ -186,16 +194,8 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     /** A guest is signing in: all notes on the phone are to be sent to the account. */
     suspend fun markEverythingUnsynced() = repo.markEverythingUnsynced()
 
-    /** Signing out closes the screen, which would cancel viewModelScope half-way, so this uses a scope of its own. */
-    fun clearLocalData() {
-        appScope.launch {
-            repo.clearLocalData()
-            NoteImages.clearLocal(getApplication())
-            refreshPinnedWidget()
-        }
-    }
-
     private companion object {
+        /** For uploads that must go on after the screen that started them has closed. */
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
