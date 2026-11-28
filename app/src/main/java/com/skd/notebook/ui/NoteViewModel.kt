@@ -14,9 +14,6 @@ import com.skd.notebook.util.NoteImages
 import com.skd.notebook.data.remote.FirebaseService
 import com.skd.notebook.data.repository.NoteRepository
 import com.skd.notebook.widget.WidgetUpdater
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -161,19 +158,6 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                 db.folderDao().insertAll(folders)
             }
         }
-    }
-
-    /** Signing out closes the screen, which would cancel viewModelScope half-way, so this uses a scope of its own. */
-    fun clearLocalData() {
-        appScope.launch {
-            repo.clearLocalData()
-            NoteImages.clearLocal(getApplication())
-            refreshPinnedWidget()
-        }
-    }
-
-    private companion object {
-        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     override fun onCleared() {

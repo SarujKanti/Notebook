@@ -123,11 +123,6 @@ class NoteRepository(
         }
     }
 
-    suspend fun clearLocalData() {
-        noteDao.deleteAll()
-        folderDao.deleteAll()
-    }
-
     private suspend fun trySync(block: suspend () -> Unit) {
         try { block() } catch (_: Exception) { }
     }

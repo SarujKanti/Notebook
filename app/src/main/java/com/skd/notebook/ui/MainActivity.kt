@@ -59,6 +59,7 @@ import com.skd.notebook.util.NoteColors
 import com.skd.notebook.util.NoteImages
 import com.skd.notebook.util.SortOrder
 import com.skd.notebook.ui.auth.LoginActivity
+import com.skd.notebook.ui.auth.Session
 import com.skd.notebook.ui.screens.AboutActivity
 import com.skd.notebook.ui.screens.ArchiveActivity
 import com.skd.notebook.ui.screens.BinActivity
@@ -913,14 +914,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun signOut() {
-        viewModel.clearLocalData()
-        ProfilePhoto.delete(this) // the picture belongs to the account that just signed out
-        FirebaseAuth.getInstance().signOut()
-        GoogleSignIn.getClient(this,
-            GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
-        ).signOut()
-        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_GUEST_MODE, false).apply()
-        WidgetUpdater.refreshPinnedWidget(this) // widgets empty out as soon as the session ends
+        Session.signOut(this)
         goToLogin()
     }
 
