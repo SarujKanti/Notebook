@@ -118,6 +118,9 @@
     <!-- Navigation drawer -->
     <color name="drawer_body">#F8F5FF</color>
     <color name="drawer_logout_text">#B3261E</color>
+    <!-- Settings rows that need care, such as Deactivate account -->
+    <color name="setting_danger">#B3261E</color>
+    <color name="setting_danger_tile">#FFE3E8</color>
     <color name="drawer_divider">#1F1B0F3A</color>
     <color name="drawer_badge_bg">#E9E4F7</color>
     <color name="drawer_tile_selected">#DCCFFA</color>
