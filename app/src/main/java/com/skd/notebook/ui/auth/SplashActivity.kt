@@ -29,7 +29,9 @@ class SplashActivity : BaseActivity() {
         Handler(Looper.getMainLooper()).postDelayed({
             val isGuest = getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(MainActivity.KEY_GUEST_MODE, false)
-            val next = if (FirebaseAuth.getInstance().currentUser != null || isGuest) {
+            val signedInOrGuest = FirebaseAuth.getInstance().currentUser != null || isGuest
+            // A sign-in whose account check never finished goes back to the login screen to finish it.
+            val next = if (signedInOrGuest && !PendingAccountCheck.isPending(this)) {
                 Intent(this, MainActivity::class.java)
             } else {
                 Intent(this, LoginActivity::class.java)
