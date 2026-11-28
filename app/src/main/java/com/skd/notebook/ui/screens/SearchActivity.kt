@@ -38,10 +38,11 @@ import com.skd.notebook.util.fitTopInsetAsPadding
 
 class SearchActivity : BaseActivity() {
 
-    private companion object {
+    companion object {
+        /** Holds the recent searches. */
         const val PREFS_NAME = "search_prefs"
-        const val KEY_RECENT = "recent"
-        const val MAX_RECENT = 8
+        private const val KEY_RECENT = "recent"
+        private const val MAX_RECENT = 8
     }
 
     private lateinit var viewModel: NoteViewModel

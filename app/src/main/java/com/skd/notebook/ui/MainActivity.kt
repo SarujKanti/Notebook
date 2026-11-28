@@ -85,6 +85,8 @@ class MainActivity : BaseActivity() {
         const val PREFS_NAME = "notebook_prefs"
         /** Whether the user chose "Skip" on the login screen and is browsing without an account. */
         const val KEY_GUEST_MODE = "guest_mode"
+        /** The display name the user typed in Edit profile. */
+        const val KEY_CUSTOM_NAME = "custom_display_name"
     }
 
     private lateinit var viewModel: NoteViewModel
@@ -325,9 +327,6 @@ class MainActivity : BaseActivity() {
     }
 
     // ─── Drawer ──────────────────────────────────────────────────────────────
-
-    // ─── SharedPreferences key for the user-edited display name ─────────────
-    private val KEY_CUSTOM_NAME = "custom_display_name"
 
     /** Returns the name to show: custom override → Firebase displayName → email prefix */
     private fun resolvedDisplayName(): String {
