@@ -21,7 +21,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.firebase.auth.FirebaseAuth
 import com.skd.notebook.R
 import com.skd.notebook.ui.AppLock
 import com.skd.notebook.ui.BaseActivity
@@ -43,6 +45,7 @@ import com.skd.notebook.util.ThemePrefs
 /**
  * Settings: Personalization, Note preferences, Security & privacy, Support & information.
  * Rows with a value open a choice dialog; rows with a switch change immediately.
+ * A signed-in user can also deactivate the account, at the end of Security & privacy.
  */
 class SettingsActivity : BaseActivity() {
 
@@ -59,6 +62,8 @@ class SettingsActivity : BaseActivity() {
     )
 
     private class Section(@DrawableRes val icon: Int, val title: String, val rows: List<Row>)
+
+    private val deactivation by lazy { ViewModelProvider(this)[DeactivationViewModel::class.java] }
 
     private var restoringState = false
     private val switches = mutableListOf<Pair<MaterialSwitch, Row>>()
@@ -127,6 +132,11 @@ class SettingsActivity : BaseActivity() {
             if (AppSettings.hideArchivePreview(this) && ArchivePin.isSet(this))
                 Row(R.drawable.ic_lock, getString(R.string.change_archive_pin), getString(R.string.needs_current_pin),
                     onClick = { changeArchivePin { buildScreen() } })
+            else null,
+            // Last in the section, and only with an account: a guest has nothing to deactivate.
+            if (FirebaseAuth.getInstance().currentUser != null)
+                Row(R.drawable.ic_person_off, getString(R.string.deactivate_account), getString(R.string.deactivate_account_summary),
+                    onClick = { confirmDeactivation() }, destructive = true)
             else null
         ).filterNotNull()),
         Section(R.drawable.ic_info, getString(R.string.support_information), listOf(
@@ -364,6 +374,20 @@ class SettingsActivity : BaseActivity() {
                 buildScreen()
             }
         }
+    }
+
+    // ─── Account deactivation ────────────────────────────────────────────────
+
+    private fun confirmDeactivation() {
+        showAppDialog(
+            title = getString(R.string.deactivate_confirm_title),
+            subtitle = FirebaseAuth.getInstance().currentUser?.email,
+            icon = R.drawable.ic_person_off,
+            message = getString(R.string.deactivate_confirm_message),
+            destructive = true,
+            positiveText = getString(R.string.deactivate),
+            onPositive = { deactivation.deactivate() }
+        )
     }
 
     // ─── Support & information ───────────────────────────────────────────────
