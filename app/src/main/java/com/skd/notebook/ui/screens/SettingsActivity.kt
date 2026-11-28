@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -16,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,7 +53,9 @@ class SettingsActivity : BaseActivity() {
         val value: (() -> String)? = null,
         val isOn: (() -> Boolean)? = null,
         val onToggle: ((Boolean) -> Unit)? = null,
-        val onClick: (() -> Unit)? = null
+        val onClick: (() -> Unit)? = null,
+        /** Drawn in the warning color: an action that takes something away. */
+        val destructive: Boolean = false
     )
 
     private class Section(@DrawableRes val icon: Int, val title: String, val rows: List<Row>)
@@ -159,6 +163,7 @@ class SettingsActivity : BaseActivity() {
         val chip = view.findViewById<TextView>(R.id.rowValue)
         val chevron = view.findViewById<View>(R.id.rowChevron)
         val switch = view.findViewById<MaterialSwitch>(R.id.rowSwitch)
+        if (row.destructive) paintAsDestructive(view)
 
         when {
             row.isOn != null -> {
@@ -176,6 +181,16 @@ class SettingsActivity : BaseActivity() {
         return view
     }
 
+
+    /** Icon, its tile, the title and the arrow in the warning color. */
+    private fun paintAsDestructive(row: View) {
+        val danger = ContextCompat.getColor(this, R.color.setting_danger)
+        val icon = row.findViewById<ImageView>(R.id.rowIcon)
+        icon.imageTintList = ColorStateList.valueOf(danger)
+        (icon.parent as View).setBackgroundResource(R.drawable.bg_setting_icon_danger)
+        row.findViewById<TextView>(R.id.rowTitle).setTextColor(danger)
+        row.findViewById<ImageView>(R.id.rowChevron).imageTintList = ColorStateList.valueOf(danger)
+    }
 
     /** Shows the saved value first, then listens, so setting it does not count as a change. */
     private fun bindSwitch(switch: MaterialSwitch, row: Row) {
