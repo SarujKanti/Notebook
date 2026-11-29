@@ -42,6 +42,7 @@ class NotebookButton @JvmOverloads constructor(
     private val pagesPath = Path()
     private val sheetPath = Path()
     private val spinePath = Path()
+    private val rimPath = Path()
     private val ribbonPath = Path()
     private val crease = RectF()
 
@@ -56,6 +57,8 @@ class NotebookButton @JvmOverloads constructor(
     private val coverPaint = fill(colorOf(R.color.fab_home_mid))
     private val spinePaint = fill(SPINE_SHADE)
     private val creasePaint = fill(CREASE_LIGHT)
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = stroke(RIM_LIGHT)
     private val holePaint = fill(HOLE_SHADE)
     private val ringPaint = stroke(colorOf(R.color.notebook_ring)).apply { strokeCap = Paint.Cap.ROUND }
     private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
@@ -111,6 +114,10 @@ class NotebookButton @JvmOverloads constructor(
         spinePath.op(coverPath, Path.Op.INTERSECT)
         crease.set(faceLeft, cover.top, faceLeft + width * 0.015f, cover.bottom)
 
+        rimPaint.strokeWidth = width * 0.014f
+        val inset = rimPaint.strokeWidth / 2f
+        rimPath.book(RectF(cover).apply { inset(inset, inset) }, small, bigRadius)
+
         // A bookmark: it comes out from under the cover and ends in a notch.
         val ribbonWidth = width * 0.15f
         val ribbonLeft = cover.left + cover.width() * 0.66f
@@ -130,6 +137,10 @@ class NotebookButton @JvmOverloads constructor(
             cover.left, cover.top, cover.right, cover.bottom,
             intArrayOf(colorOf(R.color.fab_home_start), colorOf(R.color.fab_home_mid), colorOf(R.color.fab_home_end)),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+        )
+        // Light falling from above, fading out toward the middle of the cover.
+        sheenPaint.shader = LinearGradient(
+            0f, cover.top, 0f, cover.top + cover.height() * 0.55f, SHEEN_TOP, 0x00FFFFFF, Shader.TileMode.CLAMP
         )
 
         ringPaint.strokeWidth = width * RING_THICKNESS
@@ -164,6 +175,8 @@ class NotebookButton @JvmOverloads constructor(
         canvas.drawPath(coverPath, coverPaint)
         canvas.drawPath(spinePath, spinePaint)
         canvas.drawRect(crease, creasePaint)
+        canvas.drawPath(coverPath, sheenPaint)
+        canvas.drawPath(rimPath, rimPaint)
         drawRings(canvas)
     }
 
@@ -188,4 +201,6 @@ private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
 // Light and shade painted over the cover's colors (the same in light and dark themes).
 private const val SPINE_SHADE = 0x38140046
 private const val CREASE_LIGHT = 0x4DFFFFFF
+private const val SHEEN_TOP = 0x4DFFFFFF
+private const val RIM_LIGHT = 0x61FFFFFF
 private const val HOLE_SHADE = 0x8C0F0037.toInt()
