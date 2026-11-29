@@ -27,7 +27,6 @@
     <color name="drawer_tile_selected">#4A3A8F</color>
 
     <color name="home_head_end">#1B0F50</color>
-    <color name="fab_home">#7C4DFF</color>
     <color name="fab_home_start">#D2B8FF</color>
     <color name="fab_home_mid">#8B5CFF</color>
     <color name="fab_home_end">#5B2FE0</color>

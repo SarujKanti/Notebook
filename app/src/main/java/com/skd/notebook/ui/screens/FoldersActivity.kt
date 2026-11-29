@@ -34,8 +34,9 @@ import com.skd.notebook.ui.showCustomColorDialog
 import com.skd.notebook.ui.showActionSheet
 import com.skd.notebook.ui.showAppDialog
 import com.skd.notebook.util.fitTopInsetAsPadding
-import com.skd.notebook.util.peekCircleOnScroll
+import com.skd.notebook.util.peekOnScroll
 import com.skd.notebook.util.popIn
+import com.skd.notebook.ui.NotebookButton
 
 class FoldersActivity : BaseActivity() {
 
@@ -43,7 +44,7 @@ class FoldersActivity : BaseActivity() {
     private lateinit var adapter: FolderAdapter
     private lateinit var recyclerView: RecyclerView
     private lateinit var layoutEmpty: LinearLayout
-    private lateinit var fabNewFolder: View
+    private lateinit var fabNewFolder: NotebookButton
 
     // Folder colour palette (hex values; empty = app primary)
     private val folderColors = listOf(
@@ -102,7 +103,7 @@ class FoldersActivity : BaseActivity() {
             layoutEmpty.visibility = if (folders.isEmpty()) View.VISIBLE else View.GONE
         }
 
-        fabNewFolder.peekCircleOnScroll(recyclerView, findViewById(R.id.fabNewFolderIcon)) { showFolderDialog(null) }
+        fabNewFolder.peekOnScroll(recyclerView, findViewById(R.id.fabNewFolderIcon)) { showFolderDialog(null) }
         fabNewFolder.popIn()
     }
 

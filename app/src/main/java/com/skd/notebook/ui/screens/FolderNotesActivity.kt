@@ -37,8 +37,9 @@ import com.google.android.material.snackbar.Snackbar
 import com.skd.notebook.ui.NoteViewModel
 import com.skd.notebook.ui.showActionSheet
 import com.skd.notebook.util.fitTopInsetAsPadding
-import com.skd.notebook.util.peekCircleOnScroll
+import com.skd.notebook.util.peekOnScroll
 import com.skd.notebook.util.popIn
+import com.skd.notebook.ui.NotebookButton
 import java.util.UUID
 
 class FolderNotesActivity : BaseActivity() {
@@ -52,7 +53,7 @@ class FolderNotesActivity : BaseActivity() {
     private lateinit var adapter: NoteAdapter
     private lateinit var recyclerView: RecyclerView
     private lateinit var layoutEmpty: LinearLayout
-    private lateinit var fabAdd: View
+    private lateinit var fabAdd: NotebookButton
 
     private lateinit var folderId: String
 
@@ -118,7 +119,7 @@ class FolderNotesActivity : BaseActivity() {
             layoutEmpty.visibility = if (notes.isEmpty()) View.VISIBLE else View.GONE
         }
 
-        fabAdd.peekCircleOnScroll(recyclerView, findViewById(R.id.fabAddIcon)) { showNoteDialog(null) }
+        fabAdd.peekOnScroll(recyclerView, findViewById(R.id.fabAddIcon)) { showNoteDialog(null) }
         fabAdd.popIn()
     }
 
