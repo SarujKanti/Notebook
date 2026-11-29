@@ -136,25 +136,28 @@
 
     <!-- Home screen -->
     <color name="home_head_end">#3A1B8C</color>
-    <!-- Notebook button: the cover runs from a light violet at the top left to a deep one, with a violet glow under it -->
-    <color name="fab_home_start">#C9A8FF</color>
-    <color name="fab_home_mid">#7C4DFF</color>
-    <color name="fab_home_end">#4A1FC4</color>
-    <color name="fab_home_glow">#6236E0</color>
+    <!-- Notebook button. It has to stand out over note cards of any color: deep ink on light screens (pastel
+         cards), warm amber on dark ones (deep cards, see values-night) -->
+    <color name="fab_home_start">#4A27C9</color>
+    <color name="fab_home_mid">#35159F</color>
+    <color name="fab_home_end">#1F0A6B</color>
+    <color name="fab_home_glow">#160850</color>
+    <!-- The line all round the book, which keeps it apart from whatever is behind it -->
     <color name="notebook_edge">#FFFFFF</color>
-    <!-- The rest of the notebook: back cover, pages, binding rings and bookmark -->
-    <color name="notebook_back">#2E1380</color>
-    <color name="notebook_page">#FFF9F0</color>
-    <color name="notebook_page_line">#CFC3B4</color>
+    <!-- Back cover, pages, binding rings and bookmark -->
+    <color name="notebook_back">#140745</color>
+    <color name="notebook_page">#FFF6E0</color>
+    <color name="notebook_page_line">#D6C39C</color>
     <color name="notebook_ring">#FFFFFF</color>
-    <color name="notebook_ring_shade">#8F83B8</color>
+    <color name="notebook_ring_shade">#B6AADF</color>
     <color name="notebook_ring_edge">#1B0A55</color>
-    <color name="notebook_ribbon">#FFC247</color>
-    <color name="notebook_ribbon_shade">#E59A16</color>
-    <color name="notebook_spine">#38140046</color>
-    <color name="notebook_hole">#8C0F0037</color>
+    <color name="notebook_ribbon">#FFB81C</color>
+    <color name="notebook_ribbon_shade">#F08C00</color>
+    <!-- The spine's shade, the punched holes, the plus and the touch ripple -->
+    <color name="notebook_spine">#3D00001E</color>
+    <color name="notebook_hole">#A6060028</color>
     <color name="notebook_plus">#FFFFFF</color>
-    <color name="notebook_plus_shadow">#40000000</color>
+    <color name="notebook_plus_shadow">#4D000000</color>
     <color name="notebook_ripple">#4DFFFFFF</color>
     <color name="editor_icon_bg">#1F7B5CF0</color>
     <!-- Skeleton (placeholder) blocks shown while content loads: a quiet base and a light band that sweeps across -->

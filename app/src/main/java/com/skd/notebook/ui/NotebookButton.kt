@@ -273,5 +273,5 @@ private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
 
 // Light painted over the cover's colors (the same in light and dark themes).
 private const val CREASE_LIGHT = 0x4DFFFFFF
-private const val SHEEN_TOP = 0x4DFFFFFF
-private const val RIM_LIGHT = 0x61FFFFFF
+private const val SHEEN_TOP = 0x33FFFFFF
+private const val RIM_LIGHT = 0x4DFFFFFF
