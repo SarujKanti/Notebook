@@ -142,6 +142,14 @@
     <color name="fab_home_mid">#7C4DFF</color>
     <color name="fab_home_end">#4A1FC4</color>
     <color name="fab_home_glow">#6236E0</color>
+    <!-- The rest of the notebook: back cover, pages, binding rings and bookmark -->
+    <color name="notebook_back">#2E1380</color>
+    <color name="notebook_page">#FFF9F0</color>
+    <color name="notebook_page_line">#CFC3B4</color>
+    <color name="notebook_ring">#FFFFFF</color>
+    <color name="notebook_ring_shade">#8F83B8</color>
+    <color name="notebook_ribbon">#FFC247</color>
+    <color name="notebook_ribbon_shade">#E59A16</color>
     <color name="editor_icon_bg">#1F7B5CF0</color>
     <!-- Skeleton (placeholder) blocks shown while content loads: a quiet base and a light band that sweeps across -->
     <color name="skeleton_base">#E7E2F3</color>
