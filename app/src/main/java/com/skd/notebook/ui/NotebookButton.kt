@@ -1,0 +1,133 @@
+package com.skd.notebook.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.os.Build
+import android.util.AttributeSet
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import androidx.core.content.ContextCompat
+import com.skd.notebook.R
+
+/**
+ * The floating "New Note" / "New Folder" button, drawn as a small spiral notebook: a violet front cover over
+ * a few pages and a back cover. Whatever it
+ * holds (the "+") is centered on the cover, to the right of the spine.
+ *
+ * Everything is measured from the button's width, so it looks the same at any size. Give it a width of about
+ * six parts to seven of height.
+ */
+class NotebookButton @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FrameLayout(context, attrs) {
+
+    /** The part of the front cover to the right of the spine, from [faceLeft] to [faceRight] (pixels). */
+    var faceLeft = 0f
+        private set
+    val faceRight: Float get() = cover.right
+
+    private val cover = RectF()
+    private val back = RectF()
+
+    private val coverPath = Path()
+    private val backPath = Path()
+    private val pagesPath = Path()
+    private val sheetPath = Path()
+
+    private fun colorOf(id: Int) = ContextCompat.getColor(context, id)
+    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private fun stroke(color: Int) = fill(color).apply { style = Paint.Style.STROKE }
+
+    private val backPaint = fill(colorOf(R.color.notebook_back))
+    private val pagePaint = fill(colorOf(R.color.notebook_page))
+    private val sheetPaint = stroke(colorOf(R.color.notebook_page_line))
+    private val coverPaint = fill(colorOf(R.color.fab_home_mid))
+
+    private var bigRadius = 0f
+
+    init {
+        setWillNotDraw(false)
+        if (Build.VERSION.SDK_INT >= 28) {
+            val glow = colorOf(R.color.fab_home_glow)
+            outlineSpotShadowColor = glow
+            outlineAmbientShadowColor = glow
+        }
+        // The shadow follows the closed book; the rings and the ribbon stick out of it.
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                if (back.isEmpty) return
+                outline.setRoundRect(cover.left.toInt(), cover.top.toInt(), back.right.toInt(), back.bottom.toInt(), bigRadius)
+            }
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val width = w.toFloat()
+        val height = h.toFloat()
+        val ringReach = width * 0.09f        // room to the left of the cover
+        val ribbonDrop = height * 0.11f      // room under the book
+        val depth = width * 0.08f            // how much of the pages and back cover shows right and below
+        val small = width * 0.07f            // corners at the spine
+        bigRadius = width * 0.15f            // corners at the opening edge
+
+        cover.set(ringReach, 0f, width - depth, height - ribbonDrop - depth)
+        back.set(cover.left + depth * 0.5f, depth * 0.9f, width, cover.bottom + depth)
+        val pages = RectF(back.left, depth * 0.45f, width - depth * 0.28f, cover.bottom + depth * 0.72f)
+        // One line along the open edges, so the pages read as several sheets.
+        val sheet = RectF(
+            pages.left, pages.top,
+            pages.right - (pages.right - cover.right) * 0.36f, pages.bottom - (pages.bottom - cover.bottom) * 0.36f
+        )
+        val spineWidth = cover.width() * 0.23f
+        faceLeft = cover.left + spineWidth
+
+        backPath.book(back, small, bigRadius)
+        pagesPath.book(pages, small, bigRadius * 0.85f)
+        sheetPath.book(sheet, small, bigRadius * 0.85f)
+        coverPath.book(cover, small, bigRadius)
+        sheetPaint.strokeWidth = width * 0.009f
+
+        coverPaint.shader = LinearGradient(
+            cover.left, cover.top, cover.right, cover.bottom,
+            intArrayOf(colorOf(R.color.fab_home_start), colorOf(R.color.fab_home_mid), colorOf(R.color.fab_home_end)),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+        )
+
+        invalidateOutline()
+    }
+
+    /** A rectangle with tighter corners on the left (the spine) than on the right, like a bound book. */
+    private fun Path.book(bounds: RectF, left: Float, right: Float) {
+        reset()
+        addRoundRect(bounds, floatArrayOf(left, left, right, right, right, right, left, left), Path.Direction.CW)
+    }
+
+    /** The "+" sits in the middle of the cover's face, not of the whole button. */
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val centerX = ((faceLeft + faceRight) / 2f).toInt()
+        val centerY = cover.centerY().toInt()
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val x = centerX - child.measuredWidth / 2
+            val y = centerY - child.measuredHeight / 2
+            child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        canvas.drawPath(backPath, backPaint)
+        canvas.drawPath(pagesPath, pagePaint)
+        canvas.drawPath(sheetPath, sheetPaint)
+        canvas.drawPath(coverPath, coverPaint)
+    }
+}
