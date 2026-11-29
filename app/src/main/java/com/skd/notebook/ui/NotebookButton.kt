@@ -74,6 +74,7 @@ class NotebookButton @JvmOverloads constructor(
     private val holePaint = fill(colorOf(R.color.notebook_hole))
     private val ringPaint = stroke(colorOf(R.color.notebook_ring)).apply { strokeCap = Paint.Cap.ROUND }
     private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
+    private val ringEdgePaint = stroke(colorOf(R.color.notebook_ring_edge)).apply { strokeCap = Paint.Cap.ROUND }
 
     private var bigRadius = 0f
     private var edge = 0f
@@ -167,6 +168,7 @@ class NotebookButton @JvmOverloads constructor(
 
         ringPaint.strokeWidth = width * RING_THICKNESS
         ringShadePaint.strokeWidth = width * RING_THICKNESS
+        ringEdgePaint.strokeWidth = width * (RING_THICKNESS + RING_EDGE * 2f)
         invalidateOutline()
     }
 
@@ -206,15 +208,21 @@ class NotebookButton @JvmOverloads constructor(
         drawRings(canvas)
     }
 
-    /** Each ring comes out of a punched hole in the spine and loops past the left edge; a shade below rounds it. */
+    /**
+     * Each ring comes out of a punched hole in the spine and loops past the left edge. A shade below rounds it,
+     * and a darker line round both keeps it visible against a pale background.
+     */
     private fun drawRings(canvas: Canvas) {
         val thickness = ringPaint.strokeWidth
-        val start = thickness / 2f
+        val start = ringEdgePaint.strokeWidth / 2f
         val hole = cover.left + (faceLeft - cover.left) * 0.66f
         RING_HEIGHTS.forEach { at ->
             val y = cover.top + cover.height() * at
+            val shadeY = y + thickness * 0.35f
             canvas.drawCircle(hole, y, thickness * 0.72f, holePaint)
-            canvas.drawLine(start, y + thickness * 0.35f, hole, y + thickness * 0.35f, ringShadePaint)
+            canvas.drawLine(start, y, hole, y, ringEdgePaint)
+            canvas.drawLine(start, shadeY, hole, shadeY, ringEdgePaint)
+            canvas.drawLine(start, shadeY, hole, shadeY, ringShadePaint)
             canvas.drawLine(start, y, hole, y, ringPaint)
         }
     }
@@ -257,7 +265,9 @@ class NotebookButton @JvmOverloads constructor(
 }
 
 private const val PRESSED_SCALE = 0.92f
-private const val RING_THICKNESS = 0.056f
+private const val RING_THICKNESS = 0.054f
+/** The darker line round each ring; like the thickness, a fraction of the button's width. */
+private const val RING_EDGE = 0.02f
 /** Where the rings sit, as fractions of the cover's height. */
 private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
 

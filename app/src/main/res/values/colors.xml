@@ -148,6 +148,7 @@
     <color name="notebook_page_line">#CFC3B4</color>
     <color name="notebook_ring">#FFFFFF</color>
     <color name="notebook_ring_shade">#8F83B8</color>
+    <color name="notebook_ring_edge">#1B0A55</color>
     <color name="notebook_ribbon">#FFC247</color>
     <color name="notebook_ribbon_shade">#E59A16</color>
     <color name="notebook_spine">#38140046</color>

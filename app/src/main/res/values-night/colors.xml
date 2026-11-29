@@ -35,6 +35,7 @@
     <color name="notebook_back">#3B1FA0</color>
     <color name="notebook_page">#E9E3F6</color>
     <color name="notebook_page_line">#B7ACCD</color>
+    <color name="notebook_ring_edge">#3B2300</color>
     <color name="editor_icon_bg">#33B39DFF</color>
     <color name="skeleton_base">#2C2640</color>
     <color name="skeleton_highlight">#3D3560</color>
