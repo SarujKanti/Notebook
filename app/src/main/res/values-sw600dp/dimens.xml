@@ -15,7 +15,9 @@
 
     <!-- The floating New Note / New Folder button is larger on a tablet -->
     <dimen name="fab_size">72dp</dimen>
-    <dimen name="fab_icon_size">34dp</dimen>
+    <dimen name="fab_width">70dp</dimen>
+    <dimen name="fab_height">82dp</dimen>
+    <dimen name="fab_icon_size">33dp</dimen>
 
     <!-- FAB higher above nav bar -->
     <dimen name="fab_margin_bottom">32dp</dimen>
