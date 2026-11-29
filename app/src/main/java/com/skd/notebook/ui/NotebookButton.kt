@@ -18,7 +18,7 @@ import com.skd.notebook.R
 
 /**
  * The floating "New Note" / "New Folder" button, drawn as a small spiral notebook: a violet front cover over
- * a few pages and a back cover. Whatever it
+ * a few pages and a back cover, binding rings down the spine. Whatever it
  * holds (the "+") is centered on the cover, to the right of the spine.
  *
  * Everything is measured from the button's width, so it looks the same at any size. Give it a width of about
@@ -41,6 +41,8 @@ class NotebookButton @JvmOverloads constructor(
     private val backPath = Path()
     private val pagesPath = Path()
     private val sheetPath = Path()
+    private val spinePath = Path()
+    private val crease = RectF()
 
     private fun colorOf(id: Int) = ContextCompat.getColor(context, id)
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
@@ -50,6 +52,11 @@ class NotebookButton @JvmOverloads constructor(
     private val pagePaint = fill(colorOf(R.color.notebook_page))
     private val sheetPaint = stroke(colorOf(R.color.notebook_page_line))
     private val coverPaint = fill(colorOf(R.color.fab_home_mid))
+    private val spinePaint = fill(SPINE_SHADE)
+    private val creasePaint = fill(CREASE_LIGHT)
+    private val holePaint = fill(HOLE_SHADE)
+    private val ringPaint = stroke(colorOf(R.color.notebook_ring)).apply { strokeCap = Paint.Cap.ROUND }
+    private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
 
     private var bigRadius = 0f
 
@@ -73,8 +80,8 @@ class NotebookButton @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         val width = w.toFloat()
         val height = h.toFloat()
-        val ringReach = width * 0.09f        // room to the left of the cover
         val ribbonDrop = height * 0.11f      // room under the book
+        val ringReach = width * 0.09f        // how far the rings stick out to the left of the cover
         val depth = width * 0.08f            // how much of the pages and back cover shows right and below
         val small = width * 0.07f            // corners at the spine
         bigRadius = width * 0.15f            // corners at the opening edge
@@ -96,12 +103,20 @@ class NotebookButton @JvmOverloads constructor(
         coverPath.book(cover, small, bigRadius)
         sheetPaint.strokeWidth = width * 0.009f
 
+        // The spine is the cover's own left strip, so it keeps the cover's rounded corners.
+        spinePath.reset()
+        spinePath.addRect(cover.left, cover.top, faceLeft, cover.bottom, Path.Direction.CW)
+        spinePath.op(coverPath, Path.Op.INTERSECT)
+        crease.set(faceLeft, cover.top, faceLeft + width * 0.015f, cover.bottom)
+
         coverPaint.shader = LinearGradient(
             cover.left, cover.top, cover.right, cover.bottom,
             intArrayOf(colorOf(R.color.fab_home_start), colorOf(R.color.fab_home_mid), colorOf(R.color.fab_home_end)),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
         )
 
+        ringPaint.strokeWidth = width * RING_THICKNESS
+        ringShadePaint.strokeWidth = width * RING_THICKNESS
         invalidateOutline()
     }
 
@@ -129,5 +144,30 @@ class NotebookButton @JvmOverloads constructor(
         canvas.drawPath(pagesPath, pagePaint)
         canvas.drawPath(sheetPath, sheetPaint)
         canvas.drawPath(coverPath, coverPaint)
+        canvas.drawPath(spinePath, spinePaint)
+        canvas.drawRect(crease, creasePaint)
+        drawRings(canvas)
+    }
+
+    /** Each ring comes out of a punched hole in the spine and loops past the left edge; a shade below rounds it. */
+    private fun drawRings(canvas: Canvas) {
+        val thickness = ringPaint.strokeWidth
+        val start = thickness / 2f
+        val hole = cover.left + (faceLeft - cover.left) * 0.66f
+        RING_HEIGHTS.forEach { at ->
+            val y = cover.top + cover.height() * at
+            canvas.drawCircle(hole, y, thickness * 0.72f, holePaint)
+            canvas.drawLine(start, y + thickness * 0.35f, hole, y + thickness * 0.35f, ringShadePaint)
+            canvas.drawLine(start, y, hole, y, ringPaint)
+        }
     }
 }
+
+private const val RING_THICKNESS = 0.056f
+/** Where the rings sit, as fractions of the cover's height. */
+private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
+
+// Light and shade painted over the cover's colors (the same in light and dark themes).
+private const val SPINE_SHADE = 0x38140046
+private const val CREASE_LIGHT = 0x4DFFFFFF
+private const val HOLE_SHADE = 0x8C0F0037.toInt()
