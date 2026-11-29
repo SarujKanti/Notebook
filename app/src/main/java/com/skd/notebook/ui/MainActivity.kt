@@ -75,7 +75,7 @@ import com.skd.notebook.ui.screens.SearchActivity
 import com.skd.notebook.ui.screens.SettingsActivity
 import com.skd.notebook.util.appVersionLabel
 import com.skd.notebook.util.keepClearOfSystemBars
-import com.skd.notebook.util.peekCircleOnScroll
+import com.skd.notebook.util.peekOnScroll
 import com.skd.notebook.util.popIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -102,7 +102,7 @@ class MainActivity : BaseActivity() {
     private lateinit var viewModel: NoteViewModel
     private lateinit var adapter: NoteAdapter
     private lateinit var recyclerView: RecyclerView
-    private lateinit var fabAdd: View
+    private lateinit var fabAdd: NotebookButton
     private lateinit var tvSectionTitle: TextView
     private lateinit var layoutEmpty: LinearLayout
     private lateinit var btnToggleLayout: ImageButton
@@ -258,7 +258,7 @@ class MainActivity : BaseActivity() {
         }
         viewModel.startRealtimeSync()
 
-        fabAdd.peekCircleOnScroll(recyclerView, findViewById(R.id.fabAddIcon)) { showNoteDialog(null) }
+        fabAdd.peekOnScroll(recyclerView, findViewById(R.id.fabAddIcon)) { showNoteDialog(null) }
         fabAdd.popIn()
         btnMenu.setOnClickListener         { drawerLayout.openDrawer(GravityCompat.START) }
 

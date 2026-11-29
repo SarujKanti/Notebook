@@ -27,11 +27,28 @@
     <color name="drawer_tile_selected">#4A3A8F</color>
 
     <color name="home_head_end">#1B0F50</color>
-    <color name="fab_home">#7C4DFF</color>
-    <color name="fab_home_start">#D2B8FF</color>
-    <color name="fab_home_mid">#8B5CFF</color>
-    <color name="fab_home_end">#5B2FE0</color>
-    <color name="fab_home_glow">#9B6BFF</color>
+    <!-- Notebook button on dark screens (see values/colors.xml) -->
+    <color name="fab_home_start">#FFE38F</color>
+    <color name="fab_home_mid">#FFC233</color>
+    <color name="fab_home_end">#FFA10F</color>
+    <color name="fab_home_glow">#000000</color>
+    <!-- The line all round the book, which keeps it apart from whatever is behind it -->
+    <color name="notebook_edge">#0E0A19</color>
+    <!-- Back cover, pages, binding rings and bookmark -->
+    <color name="notebook_back">#C26A00</color>
+    <color name="notebook_page">#FFFFFF</color>
+    <color name="notebook_page_line">#DCC99F</color>
+    <color name="notebook_ring">#FFFFFF</color>
+    <color name="notebook_ring_shade">#D8CBB0</color>
+    <color name="notebook_ring_edge">#3B2300</color>
+    <color name="notebook_ribbon">#9B72FF</color>
+    <color name="notebook_ribbon_shade">#6C3BF0</color>
+    <!-- The spine's shade, the punched holes, the plus and the touch ripple -->
+    <color name="notebook_spine">#33783C00</color>
+    <color name="notebook_hole">#A6502800</color>
+    <color name="notebook_plus">#2A0F6E</color>
+    <color name="notebook_plus_shadow">#00000000</color>
+    <color name="notebook_ripple">#332A0F6E</color>
     <color name="editor_icon_bg">#33B39DFF</color>
     <color name="skeleton_base">#2C2640</color>
     <color name="skeleton_highlight">#3D3560</color>

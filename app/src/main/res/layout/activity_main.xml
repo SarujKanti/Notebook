@@ -293,22 +293,18 @@
             android:clipToPadding="false"
             app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
 
-        <!-- Octagon "+" button: an octagon holding a centered icon (see peekCircleOnScroll) -->
-        <com.skd.notebook.ui.OctagonLayout
+        <!-- Notebook-shaped "+" button (see NotebookButton and peekOnScroll) -->
+        <com.skd.notebook.ui.NotebookButton
             android:id="@+id/fabAdd"
-            android:layout_width="@dimen/fab_size"
-            android:layout_height="@dimen/fab_size"
+            android:layout_width="@dimen/fab_width"
+            android:layout_height="@dimen/fab_height"
             android:layout_gravity="bottom|end"
             android:layout_marginBottom="@dimen/dp_80"
             android:layout_marginEnd="@dimen/dp_16"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="@string/new_note_button_description"
-            android:elevation="@dimen/dp_10"
-            app:octColor="@color/fab_home_start"
-            app:octColorMid="@color/fab_home_mid"
-            app:octColorEnd="@color/fab_home_end"
-            app:octGlow="@color/fab_home_glow">
+            android:elevation="@dimen/dp_10">
 
             <ImageView
                 android:id="@+id/fabAddIcon"
@@ -317,7 +313,7 @@
                 android:layout_gravity="center"
                 android:src="@drawable/ic_fab_plus"
                 android:importantForAccessibility="no"/>
-        </com.skd.notebook.ui.OctagonLayout>
+        </com.skd.notebook.ui.NotebookButton>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
