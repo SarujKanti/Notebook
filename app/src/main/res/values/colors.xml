@@ -149,6 +149,11 @@
     <color name="notebook_ring_shade">#8F83B8</color>
     <color name="notebook_ribbon">#FFC247</color>
     <color name="notebook_ribbon_shade">#E59A16</color>
+    <color name="notebook_spine">#38140046</color>
+    <color name="notebook_hole">#8C0F0037</color>
+    <color name="notebook_plus">#FFFFFF</color>
+    <color name="notebook_plus_shadow">#40000000</color>
+    <color name="notebook_ripple">#4DFFFFFF</color>
     <color name="editor_icon_bg">#1F7B5CF0</color>
     <!-- Skeleton (placeholder) blocks shown while content loads: a quiet base and a light band that sweeps across -->
     <color name="skeleton_base">#E7E2F3</color>

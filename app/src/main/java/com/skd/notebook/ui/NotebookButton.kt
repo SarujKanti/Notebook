@@ -65,11 +65,11 @@ class NotebookButton @JvmOverloads constructor(
     private val sheetPaint = stroke(colorOf(R.color.notebook_page_line))
     private val ribbonPaint = fill(colorOf(R.color.notebook_ribbon))
     private val coverPaint = fill(colorOf(R.color.fab_home_mid))
-    private val spinePaint = fill(SPINE_SHADE)
+    private val spinePaint = fill(colorOf(R.color.notebook_spine))
     private val creasePaint = fill(CREASE_LIGHT)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = stroke(RIM_LIGHT)
-    private val holePaint = fill(HOLE_SHADE)
+    private val holePaint = fill(colorOf(R.color.notebook_hole))
     private val ringPaint = stroke(colorOf(R.color.notebook_ring)).apply { strokeCap = Paint.Cap.ROUND }
     private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
 
@@ -91,7 +91,7 @@ class NotebookButton @JvmOverloads constructor(
             }
         }
         // The touch ripple stays on the front cover.
-        foreground = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, CoverMask())
+        foreground = RippleDrawable(ColorStateList.valueOf(colorOf(R.color.notebook_ripple)), null, CoverMask())
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -248,10 +248,7 @@ private const val RING_THICKNESS = 0.056f
 /** Where the rings sit, as fractions of the cover's height. */
 private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
 
-// Light and shade painted over the cover's colors (the same in light and dark themes).
-private const val SPINE_SHADE = 0x38140046
+// Light painted over the cover's colors (the same in light and dark themes).
 private const val CREASE_LIGHT = 0x4DFFFFFF
 private const val SHEEN_TOP = 0x4DFFFFFF
 private const val RIM_LIGHT = 0x61FFFFFF
-private const val HOLE_SHADE = 0x8C0F0037.toInt()
-private const val RIPPLE = 0x4DFFFFFF
