@@ -106,7 +106,7 @@
     <dimen name="dp_600">600dp</dimen>
 
     <!-- The floating notebook button, New Note / New Folder (larger on a tablet, see values-sw600dp) -->
-    <dimen name="fab_width">60dp</dimen>
-    <dimen name="fab_height">70dp</dimen>
+    <dimen name="fab_width">64dp</dimen>
+    <dimen name="fab_height">74dp</dimen>
     <dimen name="fab_icon_size">28dp</dimen>
 </resources>
