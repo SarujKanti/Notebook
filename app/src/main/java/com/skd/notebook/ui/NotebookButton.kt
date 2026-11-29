@@ -1,17 +1,27 @@
 package com.skd.notebook.ui
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import com.skd.notebook.R
@@ -64,6 +74,7 @@ class NotebookButton @JvmOverloads constructor(
     private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
 
     private var bigRadius = 0f
+    private var pressAnimator: ObjectAnimator? = null
 
     init {
         setWillNotDraw(false)
@@ -79,6 +90,8 @@ class NotebookButton @JvmOverloads constructor(
                 outline.setRoundRect(cover.left.toInt(), cover.top.toInt(), back.right.toInt(), back.bottom.toInt(), bigRadius)
             }
         }
+        // The touch ripple stays on the front cover.
+        foreground = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, CoverMask())
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -192,8 +205,45 @@ class NotebookButton @JvmOverloads constructor(
             canvas.drawLine(start, y, hole, y, ringPaint)
         }
     }
+
+    override fun setPressed(pressed: Boolean) {
+        val changed = isPressed != pressed
+        super.setPressed(pressed)
+        if (changed) animatePress(pressed)
+    }
+
+    /**
+     * A little squeeze while the button is held, and a springy return. This is an ObjectAnimator on purpose:
+     * the tuck-away uses view.animate(), which cancels anything else on the same view and could leave the button
+     * stuck at a smaller size.
+     */
+    private fun animatePress(down: Boolean) {
+        pressAnimator?.cancel()
+        val target = if (down) PRESSED_SCALE else 1f
+        pressAnimator = ObjectAnimator.ofPropertyValuesHolder(
+            this,
+            PropertyValuesHolder.ofFloat(SCALE_X, target),
+            PropertyValuesHolder.ofFloat(SCALE_Y, target)
+        ).apply {
+            duration = if (down) 90L else 240L
+            interpolator = if (down) DecelerateInterpolator() else OvershootInterpolator(2.6f)
+            start()
+        }
+    }
+
+    /** The shape the ripple is clipped to. */
+    private inner class CoverMask : Drawable() {
+        private val paint = fill(Color.WHITE)
+        override fun draw(canvas: Canvas) = canvas.drawPath(coverPath, paint)
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: ColorFilter?) {}
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
 }
 
+private const val PRESSED_SCALE = 0.92f
 private const val RING_THICKNESS = 0.056f
 /** Where the rings sit, as fractions of the cover's height. */
 private val RING_HEIGHTS = floatArrayOf(0.17f, 0.39f, 0.61f, 0.83f)
@@ -204,3 +254,4 @@ private const val CREASE_LIGHT = 0x4DFFFFFF
 private const val SHEEN_TOP = 0x4DFFFFFF
 private const val RIM_LIGHT = 0x61FFFFFF
 private const val HOLE_SHADE = 0x8C0F0037.toInt()
+private const val RIPPLE = 0x4DFFFFFF
