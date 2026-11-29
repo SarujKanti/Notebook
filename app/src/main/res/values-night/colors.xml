@@ -31,6 +31,7 @@
     <color name="fab_home_mid">#8B5CFF</color>
     <color name="fab_home_end">#5B2FE0</color>
     <color name="fab_home_glow">#9B6BFF</color>
+    <color name="notebook_edge">#0E0A19</color>
     <color name="notebook_back">#3B1FA0</color>
     <color name="notebook_page">#E9E3F6</color>
     <color name="notebook_page_line">#B7ACCD</color>

@@ -27,9 +27,10 @@ import androidx.core.content.ContextCompat
 import com.skd.notebook.R
 
 /**
- * The floating "New Note" / "New Folder" button, drawn as a small spiral notebook: a violet front cover over
- * a few pages and a back cover, binding rings down the spine and a bookmark ribbon hanging below. Whatever it
- * holds (the "+") is centered on the cover, to the right of the spine.
+ * The floating "New Note" / "New Folder" button, drawn as a small spiral notebook: a front cover over a few
+ * pages and a back cover, binding rings down the spine and a bookmark ribbon hanging below. A line all round it,
+ * light on light screens and dark on dark ones, keeps it clear of note cards of any color.
+ * Whatever it holds (the "+") is centered on the cover, to the right of the spine.
  *
  * Everything is measured from the button's width, so it looks the same at any size. Give it a width of about
  * six parts to seven of height.
@@ -60,6 +61,7 @@ class NotebookButton @JvmOverloads constructor(
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     private fun stroke(color: Int) = fill(color).apply { style = Paint.Style.STROKE }
 
+    private val edgePaint = stroke(colorOf(R.color.notebook_edge)).apply { strokeJoin = Paint.Join.ROUND }
     private val backPaint = fill(colorOf(R.color.notebook_back))
     private val pagePaint = fill(colorOf(R.color.notebook_page))
     private val sheetPaint = stroke(colorOf(R.color.notebook_page_line))
@@ -74,6 +76,7 @@ class NotebookButton @JvmOverloads constructor(
     private val ringShadePaint = stroke(colorOf(R.color.notebook_ring_shade)).apply { strokeCap = Paint.Cap.ROUND }
 
     private var bigRadius = 0f
+    private var edge = 0f
     private var pressAnimator: ObjectAnimator? = null
 
     init {
@@ -83,11 +86,14 @@ class NotebookButton @JvmOverloads constructor(
             outlineSpotShadowColor = glow
             outlineAmbientShadowColor = glow
         }
-        // The shadow follows the closed book; the rings and the ribbon stick out of it.
+        // The shadow follows the closed book and the line round it; the rings and the ribbon stick out of it.
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 if (back.isEmpty) return
-                outline.setRoundRect(cover.left.toInt(), cover.top.toInt(), back.right.toInt(), back.bottom.toInt(), bigRadius)
+                outline.setRoundRect(
+                    (cover.left - edge).toInt(), (cover.top - edge).toInt(),
+                    (back.right + edge).toInt(), (back.bottom + edge).toInt(), bigRadius + edge
+                )
             }
         }
         // The touch ripple stays on the front cover.
@@ -98,15 +104,16 @@ class NotebookButton @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         val width = w.toFloat()
         val height = h.toFloat()
-        val ringReach = width * 0.09f        // how far the rings stick out to the left of the cover
-        val depth = width * 0.08f            // how much of the pages and back cover shows right and below
-        val ribbonDrop = height * 0.11f      // room under the book for the ribbon
-        val small = width * 0.07f            // corners at the spine
-        bigRadius = width * 0.15f            // corners at the opening edge
+        edge = width * 0.04f                 // the line round the book
+        val ringReach = width * 0.085f       // how far the rings stick out to the left of the cover
+        val depth = width * 0.075f           // how much of the pages and back cover shows right and below
+        val ribbonDrop = height * 0.12f      // room under the book for the ribbon
+        val small = width * 0.065f           // corners at the spine
+        bigRadius = width * 0.14f            // corners at the opening edge
 
-        cover.set(ringReach, 0f, width - depth, height - ribbonDrop - depth)
-        back.set(cover.left + depth * 0.5f, depth * 0.9f, width, cover.bottom + depth)
-        val pages = RectF(back.left, depth * 0.45f, width - depth * 0.28f, cover.bottom + depth * 0.72f)
+        cover.set(edge + ringReach, edge, width - depth - edge, height - ribbonDrop - depth)
+        back.set(cover.left + depth * 0.5f, cover.top + depth * 0.9f, width - edge, cover.bottom + depth)
+        val pages = RectF(back.left, cover.top + depth * 0.45f, back.right - depth * 0.28f, cover.bottom + depth * 0.72f)
         // One line along the open edges, so the pages read as several sheets.
         val sheet = RectF(
             pages.left, pages.top,
@@ -120,6 +127,7 @@ class NotebookButton @JvmOverloads constructor(
         sheetPath.book(sheet, small, bigRadius * 0.85f)
         coverPath.book(cover, small, bigRadius)
         sheetPaint.strokeWidth = width * 0.009f
+        edgePaint.strokeWidth = edge * 2f    // half of it is hidden under the book itself
 
         // The spine is the cover's own left strip, so it keeps the cover's rounded corners.
         spinePath.reset()
@@ -137,9 +145,10 @@ class NotebookButton @JvmOverloads constructor(
         ribbonPath.reset()
         ribbonPath.moveTo(ribbonLeft, cover.bottom - width * 0.18f)
         ribbonPath.lineTo(ribbonLeft + ribbonWidth, cover.bottom - width * 0.18f)
-        ribbonPath.lineTo(ribbonLeft + ribbonWidth, height)
-        ribbonPath.lineTo(ribbonLeft + ribbonWidth / 2f, height - ribbonWidth * 0.48f)
-        ribbonPath.lineTo(ribbonLeft, height)
+        val ribbonEnd = height - edge
+        ribbonPath.lineTo(ribbonLeft + ribbonWidth, ribbonEnd)
+        ribbonPath.lineTo(ribbonLeft + ribbonWidth / 2f, ribbonEnd - ribbonWidth * 0.48f)
+        ribbonPath.lineTo(ribbonLeft, ribbonEnd)
         ribbonPath.close()
         ribbonPaint.shader = LinearGradient(
             ribbonLeft, 0f, ribbonLeft + ribbonWidth, 0f,
@@ -181,6 +190,10 @@ class NotebookButton @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
+        // The line round the book goes down first, so only the part outside the book is left showing.
+        canvas.drawPath(backPath, edgePaint)
+        canvas.drawPath(coverPath, edgePaint)
+        canvas.drawPath(ribbonPath, edgePaint)
         canvas.drawPath(backPath, backPaint)
         canvas.drawPath(pagesPath, pagePaint)
         canvas.drawPath(sheetPath, sheetPaint)

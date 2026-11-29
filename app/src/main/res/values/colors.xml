@@ -141,6 +141,7 @@
     <color name="fab_home_mid">#7C4DFF</color>
     <color name="fab_home_end">#4A1FC4</color>
     <color name="fab_home_glow">#6236E0</color>
+    <color name="notebook_edge">#FFFFFF</color>
     <!-- The rest of the notebook: back cover, pages, binding rings and bookmark -->
     <color name="notebook_back">#2E1380</color>
     <color name="notebook_page">#FFF9F0</color>
