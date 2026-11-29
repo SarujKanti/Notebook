@@ -18,7 +18,7 @@ import com.skd.notebook.R
 
 /**
  * The floating "New Note" / "New Folder" button, drawn as a small spiral notebook: a violet front cover over
- * a few pages and a back cover, binding rings down the spine. Whatever it
+ * a few pages and a back cover, binding rings down the spine and a bookmark ribbon hanging below. Whatever it
  * holds (the "+") is centered on the cover, to the right of the spine.
  *
  * Everything is measured from the button's width, so it looks the same at any size. Give it a width of about
@@ -42,6 +42,7 @@ class NotebookButton @JvmOverloads constructor(
     private val pagesPath = Path()
     private val sheetPath = Path()
     private val spinePath = Path()
+    private val ribbonPath = Path()
     private val crease = RectF()
 
     private fun colorOf(id: Int) = ContextCompat.getColor(context, id)
@@ -51,6 +52,7 @@ class NotebookButton @JvmOverloads constructor(
     private val backPaint = fill(colorOf(R.color.notebook_back))
     private val pagePaint = fill(colorOf(R.color.notebook_page))
     private val sheetPaint = stroke(colorOf(R.color.notebook_page_line))
+    private val ribbonPaint = fill(colorOf(R.color.notebook_ribbon))
     private val coverPaint = fill(colorOf(R.color.fab_home_mid))
     private val spinePaint = fill(SPINE_SHADE)
     private val creasePaint = fill(CREASE_LIGHT)
@@ -80,9 +82,9 @@ class NotebookButton @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         val width = w.toFloat()
         val height = h.toFloat()
-        val ribbonDrop = height * 0.11f      // room under the book
         val ringReach = width * 0.09f        // how far the rings stick out to the left of the cover
         val depth = width * 0.08f            // how much of the pages and back cover shows right and below
+        val ribbonDrop = height * 0.11f      // room under the book for the ribbon
         val small = width * 0.07f            // corners at the spine
         bigRadius = width * 0.15f            // corners at the opening edge
 
@@ -108,6 +110,21 @@ class NotebookButton @JvmOverloads constructor(
         spinePath.addRect(cover.left, cover.top, faceLeft, cover.bottom, Path.Direction.CW)
         spinePath.op(coverPath, Path.Op.INTERSECT)
         crease.set(faceLeft, cover.top, faceLeft + width * 0.015f, cover.bottom)
+
+        // A bookmark: it comes out from under the cover and ends in a notch.
+        val ribbonWidth = width * 0.15f
+        val ribbonLeft = cover.left + cover.width() * 0.66f
+        ribbonPath.reset()
+        ribbonPath.moveTo(ribbonLeft, cover.bottom - width * 0.18f)
+        ribbonPath.lineTo(ribbonLeft + ribbonWidth, cover.bottom - width * 0.18f)
+        ribbonPath.lineTo(ribbonLeft + ribbonWidth, height)
+        ribbonPath.lineTo(ribbonLeft + ribbonWidth / 2f, height - ribbonWidth * 0.48f)
+        ribbonPath.lineTo(ribbonLeft, height)
+        ribbonPath.close()
+        ribbonPaint.shader = LinearGradient(
+            ribbonLeft, 0f, ribbonLeft + ribbonWidth, 0f,
+            colorOf(R.color.notebook_ribbon), colorOf(R.color.notebook_ribbon_shade), Shader.TileMode.CLAMP
+        )
 
         coverPaint.shader = LinearGradient(
             cover.left, cover.top, cover.right, cover.bottom,
@@ -143,6 +160,7 @@ class NotebookButton @JvmOverloads constructor(
         canvas.drawPath(backPath, backPaint)
         canvas.drawPath(pagesPath, pagePaint)
         canvas.drawPath(sheetPath, sheetPaint)
+        canvas.drawPath(ribbonPath, ribbonPaint)
         canvas.drawPath(coverPath, coverPaint)
         canvas.drawPath(spinePath, spinePaint)
         canvas.drawRect(crease, creasePaint)
